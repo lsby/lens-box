@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { findFreeVariables } from './formula/ast.js'
 import { parseFormula } from './formula/parser.js'
 
 /**
@@ -39,7 +40,14 @@ export let extractedPropositionSchema = z.object({
     .min(1)
     .superRefine((公式源码, 上下文) => {
       try {
-        parseFormula(公式源码)
+        let 语法树 = parseFormula(公式源码)
+        let 自由变量 = findFreeVariables(语法树)
+        if (自由变量.length > 0) {
+          上下文.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Formula must be closed (unbound free variables: ${自由变量.join(', ')})`,
+          })
+        }
       } catch (错误) {
         上下文.addIssue({
           code: z.ZodIssueCode.custom,
